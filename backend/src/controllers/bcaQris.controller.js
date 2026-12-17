@@ -14,7 +14,7 @@ export async function qrisSettlement(req, res, next) {
 // POST /api/qris/refresh -> force a fresh scrape of today's QRIS mutasi
 export async function qrisRefresh(req, res, next) {
   try {
-    const data = await refreshQrisSettlement();
+    const data = await refreshQrisSettlement({ fresh: true });
     res.json({
       ...data,
       date: formatDateWIB(),
