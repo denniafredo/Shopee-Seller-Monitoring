@@ -1,4 +1,5 @@
 import { fetchQrisSettlement } from '../clients/bcaQris.client.js';
+import { fetchQrisFromService, isQrisServiceEnabled } from '../clients/qrisService.client.js';
 import { formatTimeWIB, formatDateWIB } from '../utils/date.util.js';
 
 const REFRESH_INTERVAL_MS = Number(process.env.QRIS_REFRESH_INTERVAL_MS || 3_600_000);
@@ -11,13 +12,19 @@ let autoTimer = null;
 /**
  * Scrape now (deduped). Concurrent callers share one browser run so a manual
  * refresh during the hourly job doesn't open two sessions.
+ *
+ * With QRIS_SERVICE_URL set, data comes from qris-bca-service instead of our
+ * own Chrome. `fresh` asks the service to re-read the portal now (maxAge=0);
+ * otherwise the service may answer from its own short-lived cache.
  */
-export async function refreshQrisSettlement() {
+export async function refreshQrisSettlement({ fresh = false } = {}) {
   if (inFlight) return inFlight;
 
   inFlight = (async () => {
     try {
-      const data = await fetchQrisSettlement();
+      const data = isQrisServiceEnabled()
+        ? await fetchQrisFromService({ maxAgeSec: fresh ? 0 : undefined })
+        : await fetchQrisSettlement();
       cache = {
         ...data,
         date: formatDateWIB(),
